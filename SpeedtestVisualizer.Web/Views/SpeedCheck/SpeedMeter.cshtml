@@ -1,0 +1,138 @@
+
+@model SpeedtestVisualizer.Web.Models.SpeedTestPack.SpeedMeterViewModel
+@{
+    ViewData["Title"] = "SpeedMeter";
+}
+
+<div class="speedmeter-container">
+    <svg id="speedmeter-svg" width="400" height="220" viewBox="0 0 400 220">
+        <!-- Arc background -->
+        <path id="arc-bg" d="M 50 200 A 150 150 0 0 1 350 200" fill="none" stroke="#eee" stroke-width="20" />
+        <g id="ticks"></g>
+        <g id="needle"></g>
+    </svg>
+    <div class="speedmeter-value" id="speedmeter-value">@Model.LastSpeedMbps Mbps</div>
+</div>
+
+@section Scripts {
+    <script>
+        // Revamped speedmeter implementation
+        // Use custom scale and distribute evenly
+        const scale = [0, 5, 10, 50, 100, 250, 500, 750, 1000];
+        const minValue = scale[0];
+        const maxValue = scale[scale.length - 1];
+        const svg = document.getElementById('speedmeter-svg');
+        const ticksGroup = document.getElementById('ticks');
+        const needleGroup = document.getElementById('needle');
+        const valueDiv = document.getElementById('speedmeter-value');
+
+        // Helper: value to angle (deg), distribute scale values evenly across 180deg
+        function valueToAngle(val) {
+            const idx = scale.indexOf(val);
+            if (idx === -1) {
+                // For needle: interpolate between nearest scale values
+                let lower = 0, upper = scale.length - 1;
+                for (let i = 0; i < scale.length - 1; i++) {
+                    if (val >= scale[i] && val <= scale[i + 1]) {
+                        lower = i;
+                        upper = i + 1;
+                        break;
+                    }
+                }
+                const frac = (val - scale[lower]) / (scale[upper] - scale[lower]);
+                const angleLower = 180 - (lower / (scale.length - 1)) * 180;
+                const angleUpper = 180 - (upper / (scale.length - 1)) * 180;
+                return angleLower + (angleUpper - angleLower) * frac;
+            }
+            // For ticks/labels: evenly spaced
+            return 180 - (idx / (scale.length - 1)) * 180;
+        }
+
+        // Draw arc (background is static in SVG)
+
+        // Draw ticks and labels
+        scale.forEach((val, idx) => {
+            const angle = valueToAngle(val) * Math.PI / 180;
+            const rOuter = 150;
+            const rInner = 130;
+            const rLabel = 110;
+            const cx = 200, cy = 200;
+            // Tick
+            const x1 = cx + rInner * Math.cos(angle);
+            const y1 = cy - rInner * Math.sin(angle);
+            const x2 = cx + rOuter * Math.cos(angle);
+            const y2 = cy - rOuter * Math.sin(angle);
+            const tick = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            tick.setAttribute('x1', x1);
+            tick.setAttribute('y1', y1);
+            tick.setAttribute('x2', x2);
+            tick.setAttribute('y2', y2);
+            tick.setAttribute('stroke', '#333');
+            tick.setAttribute('stroke-width', 3);
+            ticksGroup.appendChild(tick);
+            // Label
+            const lx = cx + rLabel * Math.cos(angle);
+            const ly = cy - rLabel * Math.sin(angle);
+            const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            label.setAttribute('x', lx);
+            label.setAttribute('y', ly + 8);
+            label.setAttribute('text-anchor', 'middle');
+            label.setAttribute('font-size', '16');
+            label.textContent = Math.round(val);
+            ticksGroup.appendChild(label);
+        });
+
+        // Draw needle
+        function drawNeedle(val) {
+            needleGroup.innerHTML = '';
+            // Clamp value to min/max
+            val = Math.max(minValue, Math.min(maxValue, val));
+            const angle = valueToAngle(val) * Math.PI / 180;
+            const rNeedle = 120;
+            const cx = 200, cy = 200;
+            const x = cx + rNeedle * Math.cos(angle);
+            const y = cy - rNeedle * Math.sin(angle);
+            const needle = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            needle.setAttribute('x1', cx);
+            needle.setAttribute('y1', cy);
+            needle.setAttribute('x2', x);
+            needle.setAttribute('y2', y);
+            needle.setAttribute('stroke', 'red');
+            needle.setAttribute('stroke-width', 6);
+            needleGroup.appendChild(needle);
+            // Center circle
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', cx);
+            circle.setAttribute('cy', cy);
+            circle.setAttribute('r', 12);
+            circle.setAttribute('fill', '#333');
+            needleGroup.appendChild(circle);
+        }
+
+        // Set value (replace with actual value from server)
+        function setSpeed(val) {
+            drawNeedle(val);
+            valueDiv.textContent = val + ' Mbps';
+        }
+
+        // Set needle to last speed from server
+        // Clamp value to scale range for safety
+        let lastSpeed = @(Model.LastSpeedMbps);
+        if (lastSpeed < scale[0]) lastSpeed = scale[0];
+        if (lastSpeed > scale[scale.length - 1]) lastSpeed = scale[scale.length - 1];
+        setSpeed(lastSpeed);
+    </script>
+    <style>
+        .speedmeter-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 40px;
+        }
+        .speedmeter-value {
+            font-size: 2rem;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+    </style>
+}

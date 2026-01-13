@@ -23,6 +23,7 @@ public class HomeController : Controller
         view.SpeedtestResults = _context.SpeedtestResults.Where(x => x.MeasuringTimestamp > DateTime.Now.AddDays(-1)).ToList();
         return View(view);
     }
+
     [HttpGet]
     public IActionResult GetLatestSpeedtestResults(string? startDate, string? endDate)
     {
@@ -39,7 +40,6 @@ public class HomeController : Controller
         }
         if (!string.IsNullOrEmpty(endDate) && DateTime.TryParse(endDate, out end))
         {
-            // Add 1 day to include the end date fully
             end = end.AddDays(1);
             query = query.Where(x => x.MeasuringTimestamp < end);
         }
