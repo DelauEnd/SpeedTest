@@ -57,33 +57,55 @@
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
-function updateSpeedtestResultsTable(startDate, endDate) {
+
+function updateSpeedtestResultsTableAndChart(startDate, endDate) {
     let url = '/Statistic/GetLatestSpeedtestResults';
     if (startDate && endDate) {
         url += `?startDate=${startDate}&endDate=${endDate}`;
     }
     $.getJSON(url, function(data) {
+        // Update table
         var tbody = '';
+        var chartData = [];
         data.forEach(function(result) {
             tbody += '<tr>' +
                 '<td>' + result.measuringTimestamp + '</td>' +
                 '<td>' + (result.downstreamBps / 1024 / 1024).toFixed(2) + '</td>' +
                 '<td>' + (result.upstreamBps / 1024 / 1024).toFixed(2) + '</td>' +
                 '</tr>';
+            chartData.push({
+                xValue: new Date(result.measuringTimestamp),
+                yValue: result.downstreamBps / 1024 / 1024,
+                yValue1: result.upstreamBps / 1024 / 1024
+            });
         });
         $('#speedtestResultsTable tbody').html(tbody);
+
+        // Update chart (Syncfusion) only if data changed
+        var chartObj = document.getElementById('container').ej2_instances[0];
+        var currentData = chartObj.series[0].dataSource || [];
+        var isDifferent = chartData.length !== currentData.length || chartData.some(function(newItem, i) {
+            var oldItem = currentData[i];
+            return !oldItem || newItem.xValue.toString() !== oldItem.xValue.toString() ||
+                newItem.yValue !== oldItem.yValue || newItem.yValue1 !== oldItem.yValue1;
+        });
+        if (isDifferent) {
+            chartObj.series[0].dataSource = chartData;
+            chartObj.series[1].dataSource = chartData;
+            chartObj.refresh();
+        }
     });
 }
 
 $('#filterBtn').on('click', function() {
     var startDate = $('#startDate').val();
     var endDate = $('#endDate').val();
-    updateSpeedtestResultsTable(startDate, endDate);
+    updateSpeedtestResultsTableAndChart(startDate, endDate);
 });
 
 setInterval(function() {
     var startDate = $('#startDate').val();
     var endDate = $('#endDate').val();
-    updateSpeedtestResultsTable(startDate, endDate);
+    updateSpeedtestResultsTableAndChart(startDate, endDate);
 }, 5000); // Poll every 5 seconds
 </script>
