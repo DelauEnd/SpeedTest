@@ -1,89 +1,173 @@
-﻿@model SpeedtestVisualizer.Models.Home.IndexViewModel 
 
+@model SpeedtestVisualizer.Web.Models.SpeedTestPack.SpeedMeterViewModel
 @{
-    ViewData["Title"] = "Home Page";
-    var dataSource = Model.SpeedtestResults.Select(x =>
-        new LineChartData()
-        {
-            xValue = x.MeasuringTimestamp,
-            yValue = (double)x.DownstreamBps/1024/1024,
-            yValue1 = (double)x.UpstreamBps/1024/1024
-        });
+    ViewData["Title"] = "SpeedMeter";
 }
 
-<div class="text-center">
-    <ejs-chart id="container" width="100%">
-        <e-chart-primaryxaxis valueType="DateTime"></e-chart-primaryxaxis>
-                <e-series-collection>
-                    <e-series dataSource="dataSource" xName="xValue" yName="yValue" name="Downstream (Mebibytes per second)" type="@Syncfusion.EJ2.Charts.ChartSeriesType.Line"></e-series>
-                    <e-series dataSource="dataSource" xName="xValue" yName="yValue1" name="Upstream (Mebibytes per second)" type="@Syncfusion.EJ2.Charts.ChartSeriesType.Line"></e-series>
-                </e-series-collection>
-    </ejs-chart>
+<div style="display: flex; flex-direction: column; align-items: center; margin-top: 40px;">
+    <form asp-action="PackTest" method="post" style="margin-bottom: 32px;">
+        <button type="submit" class="btn btn-primary" style="font-size: 1.3rem; padding: 0.7em 2em;">Run Pack Test</button>
+    </form>
+</div>
+<div class="speedmeter-container speedmeter-row">
+    <div class="speedmeter-box">
+        <h3>Downstream</h3>
+        <svg id="downstream-svg" width="400" height="220" viewBox="0 0 400 220">
+            <path id="arc-bg-down" d="M 50 200 A 150 150 0 0 1 350 200" fill="none" stroke="#eee" stroke-width="20" />
+            <g id="ticks-down"></g>
+            <g id="needle-down"></g>
+        </svg>
+        <div class="speedmeter-value" id="speedmeter-value-down">@Model.LastDownstreamMbps Mbps</div>
+        <div style="font-size:1rem; margin-top:8px; color:#555;">
+            Min: @Model.MinDownstreamMbps Mbps<br />
+            Max: @Model.MaxDownstreamMbps Mbps
+        </div>
+    </div>
+    <div class="speedmeter-box">
+        <h3>Upstream</h3>
+        <svg id="upstream-svg" width="400" height="220" viewBox="0 0 400 220">
+            <path id="arc-bg-up" d="M 50 200 A 150 150 0 0 1 350 200" fill="none" stroke="#eee" stroke-width="20" />
+            <g id="ticks-up"></g>
+            <g id="needle-up"></g>
+        </svg>
+        <div class="speedmeter-value" id="speedmeter-value-up">@Model.LastUpstreamMbps Mbps</div>
+        <div style="font-size:1rem; margin-top:8px; color:#555;">
+            Min: @Model.MinUpstreamMbps Mbps<br />
+            Max: @Model.MaxUpstreamMbps Mbps
+        </div>
+    </div>
 </div>
 
-<h2>SpeedtestResults</h2>
-<div class="row mb-3">
-    <div class="col-md-3">
-        <label for="startDate" class="form-label">Start Date</label>
-        <input type="date" class="form-control" id="startDate">
-    </div>
-    <div class="col-md-3">
-        <label for="endDate" class="form-label">End Date</label>
-        <input type="date" class="form-control" id="endDate">
-    </div>
-    <div class="col-md-3 align-self-end">
-        <button id="filterBtn" class="btn btn-primary">Filter</button>
-    </div>
-</div>
-<table id="speedtestResultsTable" class="table table-striped">
-    <thead>
-        <tr>
-            <th>Timestamp</th>
-            <th>Downstream (Mbps)</th>
-            <th>Upstream (Mbps)</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var result in Model.SpeedtestResults.OrderByDescending(x => x.MeasuringTimestamp))
-        {
-            <tr>
-                <td>@result.MeasuringTimestamp</td>
-                <td>@(result.DownstreamBps / 1024 / 1024)</td>
-                <td>@(result.UpstreamBps / 1024 / 1024)</td>
-            </tr>
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/6.0.0/signalr.min.js"></script>
+    <script src="/js/speedmeter-signalr.js"></script>
+    <script>
+        // Shared scale and helpers
+        const scale = [0, 5, 10, 50, 100, 250, 500, 750, 1000];
+        const minValue = scale[0];
+        const maxValue = scale[scale.length - 1];
+        function valueToAngle(val) {
+            const idx = scale.indexOf(val);
+            if (idx === -1) {
+                let lower = 0, upper = scale.length - 1;
+                for (let i = 0; i < scale.length - 1; i++) {
+                    if (val >= scale[i] && val <= scale[i + 1]) {
+                        lower = i;
+                        upper = i + 1;
+                        break;
+                    }
+                }
+                const frac = (val - scale[lower]) / (scale[upper] - scale[lower]);
+                const angleLower = 180 - (lower / (scale.length - 1)) * 180;
+                const angleUpper = 180 - (upper / (scale.length - 1)) * 180;
+                return angleLower + (angleUpper - angleLower) * frac;
+            }
+            return 180 - (idx / (scale.length - 1)) * 180;
         }
-    </tbody>
-</table>
 
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script>
-function updateSpeedtestResultsTable(startDate, endDate) {
-    let url = '/Home/GetLatestSpeedtestResults';
-    if (startDate && endDate) {
-        url += `?startDate=${startDate}&endDate=${endDate}`;
-    }
-    $.getJSON(url, function(data) {
-        var tbody = '';
-        data.forEach(function(result) {
-            tbody += '<tr>' +
-                '<td>' + result.measuringTimestamp + '</td>' +
-                '<td>' + (result.downstreamBps / 1024 / 1024).toFixed(2) + '</td>' +
-                '<td>' + (result.upstreamBps / 1024 / 1024).toFixed(2) + '</td>' +
-                '</tr>';
-        });
-        $('#speedtestResultsTable tbody').html(tbody);
-    });
+        function drawTicksAndLabels(ticksGroup) {
+            ticksGroup.innerHTML = '';
+            scale.forEach((val, idx) => {
+                const angle = valueToAngle(val) * Math.PI / 180;
+                const rOuter = 150;
+                const rInner = 130;
+                const rLabel = 110;
+                const cx = 200, cy = 200;
+                const x1 = cx + rInner * Math.cos(angle);
+                const y1 = cy - rInner * Math.sin(angle);
+                const x2 = cx + rOuter * Math.cos(angle);
+                const y2 = cy - rOuter * Math.sin(angle);
+                const tick = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                tick.setAttribute('x1', x1);
+                tick.setAttribute('y1', y1);
+                tick.setAttribute('x2', x2);
+                tick.setAttribute('y2', y2);
+                tick.setAttribute('stroke', '#333');
+                tick.setAttribute('stroke-width', 3);
+                ticksGroup.appendChild(tick);
+                // Label
+                const lx = cx + rLabel * Math.cos(angle);
+                const ly = cy - rLabel * Math.sin(angle);
+                const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                label.setAttribute('x', lx);
+                label.setAttribute('y', ly + 8);
+                label.setAttribute('text-anchor', 'middle');
+                label.setAttribute('font-size', '16');
+                label.textContent = Math.round(val);
+                ticksGroup.appendChild(label);
+            });
+        }
+
+        function drawNeedle(needleGroup, val) {
+            needleGroup.innerHTML = '';
+            val = Math.max(minValue, Math.min(maxValue, val));
+            const angle = valueToAngle(val) * Math.PI / 180;
+            const rNeedle = 120;
+            const cx = 200, cy = 200;
+            const x = cx + rNeedle * Math.cos(angle);
+            const y = cy - rNeedle * Math.sin(angle);
+            const needle = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            needle.setAttribute('x1', cx);
+            needle.setAttribute('y1', cy);
+            needle.setAttribute('x2', x);
+            needle.setAttribute('y2', y);
+            needle.setAttribute('stroke', 'red');
+            needle.setAttribute('stroke-width', 6);
+            needleGroup.appendChild(needle);
+            // Center circle
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', cx);
+            circle.setAttribute('cy', cy);
+            circle.setAttribute('r', 12);
+            circle.setAttribute('fill', '#333');
+            needleGroup.appendChild(circle);
+        }
+
+        function setSpeed(needleGroup, valueDiv, val) {
+            drawNeedle(needleGroup, val);
+            valueDiv.textContent = val + ' Mbps';
+        }
+
+        // Downstream
+        const ticksDown = document.getElementById('ticks-down');
+        const needleDown = document.getElementById('needle-down');
+        const valueDown = document.getElementById('speedmeter-value-down');
+        drawTicksAndLabels(ticksDown);
+        let lastDown = @(Model.LastDownstreamMbps);
+        if (lastDown < scale[0]) lastDown = scale[0];
+        if (lastDown > scale[scale.length - 1]) lastDown = scale[scale.length - 1];
+        setSpeed(needleDown, valueDown, lastDown);
+
+        // Upstream
+        const ticksUp = document.getElementById('ticks-up');
+        const needleUp = document.getElementById('needle-up');
+        const valueUp = document.getElementById('speedmeter-value-up');
+        drawTicksAndLabels(ticksUp);
+        let lastUp = @(Model.LastUpstreamMbps);
+        if (lastUp < scale[0]) lastUp = scale[0];
+        if (lastUp > scale[scale.length - 1]) lastUp = scale[scale.length - 1];
+        setSpeed(needleUp, valueUp, lastUp);
+    </script>
+    <style>
+        .speedmeter-container {
+            margin-top: 40px;
+        }
+        .speedmeter-row {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 40px;
+        }
+        .speedmeter-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .speedmeter-value {
+            font-size: 2rem;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+    </style>
 }
-
-$('#filterBtn').on('click', function() {
-    var startDate = $('#startDate').val();
-    var endDate = $('#endDate').val();
-    updateSpeedtestResultsTable(startDate, endDate);
-});
-
-setInterval(function() {
-    var startDate = $('#startDate').val();
-    var endDate = $('#endDate').val();
-    updateSpeedtestResultsTable(startDate, endDate);
-}, 5000); // Poll every 5 seconds
-</script>

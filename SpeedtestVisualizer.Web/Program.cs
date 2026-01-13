@@ -23,6 +23,7 @@ namespace SpeedtestVisualizer
                 options => options.UseSqlServer(appDbConnectionString));
             builder.Services.AddHostedService<SpeedtestService>();
             builder.Services.AddControllersWithViews();
+            builder.Services.AddSignalR();
             
             builder.Services.Configure<ForwardedHeadersOptions>(options =>
             {
@@ -52,6 +53,8 @@ namespace SpeedtestVisualizer
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Home}/{action=Index}/{id?}");
+
+            app.MapHub<SpeedtestVisualizer.Web.Hubs.SpeedTestHub>("/speedTestHub");
 
             app.Run();
         }
