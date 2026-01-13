@@ -20,7 +20,7 @@ namespace SpeedtestVisualizer
 
             // Add services to the container.
             builder.Services.AddDbContext<SpeedtestVisualizerContext>(
-                options => options.UseMySQL(appDbConnectionString));
+                options => options.UseSqlServer(appDbConnectionString));
             builder.Services.AddHostedService<SpeedtestService>();
             builder.Services.AddControllersWithViews();
             
