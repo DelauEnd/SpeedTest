@@ -1,4 +1,4 @@
-
+﻿
 @model SpeedtestVisualizer.Web.Models.Home.IndexViewModel
 @{
     ViewData["Title"] = "SpeedMeter";
@@ -6,12 +6,12 @@
 
 <div style="display: flex; flex-direction: column; align-items: center; margin-top: 40px;">
     <form asp-action="PackTest" method="post" style="margin-bottom: 32px;">
-        <button type="submit" class="btn btn-primary" style="font-size: 1.3rem; padding: 0.7em 2em;">Run Pack Test</button>
+        <button type="submit" class="btn btn-primary" style="font-size: 1.3rem; padding: 0.7em 2em;">Проверить скорость</button>
     </form>
 </div>
 <div class="speedmeter-container speedmeter-row">
     <div class="speedmeter-box">
-        <h3>Downstream</h3>
+        <h3>Скорость получения</h3>
         <svg id="downstream-svg" width="400" height="220" viewBox="0 0 400 220">
             <path id="arc-bg-down" d="M 50 200 A 150 150 0 0 1 350 200" fill="none" stroke="#eee" stroke-width="20" />
             <g id="ticks-down"></g>
@@ -19,12 +19,12 @@
         </svg>
         <div class="speedmeter-value" id="speedmeter-value-down">@Model.LastDownstreamMbps Mbps</div>
         <div style="font-size:1rem; margin-top:8px; color:#555;">
-            Min: @Model.MinDownstreamMbps Mbps<br />
-            Max: @Model.MaxDownstreamMbps Mbps
+            Минимальная: @Model.MinDownstreamMbps Mbps<br />
+            Максимальная: @Model.MaxDownstreamMbps Mbps
         </div>
     </div>
     <div class="speedmeter-box">
-        <h3>Upstream</h3>
+        <h3>Скорость отправки</h3>
         <svg id="upstream-svg" width="400" height="220" viewBox="0 0 400 220">
             <path id="arc-bg-up" d="M 50 200 A 150 150 0 0 1 350 200" fill="none" stroke="#eee" stroke-width="20" />
             <g id="ticks-up"></g>
@@ -32,8 +32,8 @@
         </svg>
         <div class="speedmeter-value" id="speedmeter-value-up">@Model.LastUpstreamMbps Mbps</div>
         <div style="font-size:1rem; margin-top:8px; color:#555;">
-            Min: @Model.MinUpstreamMbps Mbps<br />
-            Max: @Model.MaxUpstreamMbps Mbps
+            Минимальная: @Model.MinUpstreamMbps Mbps<br />
+            Максимальная: @Model.MaxUpstreamMbps Mbps
         </div>
     </div>
 </div>

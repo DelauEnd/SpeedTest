@@ -15,32 +15,32 @@
     <ejs-chart id="container" width="100%">
         <e-chart-primaryxaxis valueType="DateTime"></e-chart-primaryxaxis>
                 <e-series-collection>
-                    <e-series dataSource="dataSource" xName="xValue" yName="yValue" name="Downstream (Mebibytes per second)" type="@Syncfusion.EJ2.Charts.ChartSeriesType.Line"></e-series>
-                    <e-series dataSource="dataSource" xName="xValue" yName="yValue1" name="Upstream (Mebibytes per second)" type="@Syncfusion.EJ2.Charts.ChartSeriesType.Line"></e-series>
+                    <e-series dataSource="dataSource" xName="xValue" yName="yValue" name="Скорость получения" type="@Syncfusion.EJ2.Charts.ChartSeriesType.Line"></e-series>
+                    <e-series dataSource="dataSource" xName="xValue" yName="yValue1" name="Скорость отправления" type="@Syncfusion.EJ2.Charts.ChartSeriesType.Line"></e-series>
                 </e-series-collection>
     </ejs-chart>
 </div>
 
-<h2>SpeedtestResults</h2>
 <div class="row mb-3">
     <div class="col-md-3">
-        <label for="startDate" class="form-label">Start Date & Time</label>
+        <label for="startDate" class="form-label">От:</label>
         <input type="datetime-local" class="form-control" id="startDate">
     </div>
     <div class="col-md-3">
-        <label for="endDate" class="form-label">End Date & Time</label>
+        <label for="endDate" class="form-label">До:</label>
         <input type="datetime-local" class="form-control" id="endDate">
     </div>
     <div class="col-md-3 align-self-end">
-        <button id="filterBtn" class="btn btn-primary">Filter</button>
+        <button id="filterBtn" class="btn btn-primary">Фильтровать</button>
     </div>
 </div>
+<h2>Последние результаты</h2>
 <table id="speedtestResultsTable" class="table table-striped">
     <thead>
         <tr>
-            <th>Timestamp</th>
-            <th>Downstream (Mbps)</th>
-            <th>Upstream (Mbps)</th>
+            <th>Время</th>
+            <th>Скорость получения (Mbps)</th>
+            <th>Скорость отправки (Mbps)</th>
         </tr>
     </thead>
     <tbody>
