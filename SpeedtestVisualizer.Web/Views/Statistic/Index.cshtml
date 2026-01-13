@@ -44,7 +44,7 @@
         </tr>
     </thead>
     <tbody>
-        @foreach (var result in Model.SpeedtestResults.OrderByDescending(x => x.MeasuringTimestamp))
+        @foreach (var result in Model.SpeedtestResults.OrderByDescending(x => x.MeasuringTimestamp).Take(10))
         {
             <tr>
                 <td>@result.MeasuringTimestamp</td>
@@ -60,19 +60,22 @@
 
 function updateSpeedtestResultsTableAndChart(startDate, endDate) {
     let url = '/Statistic/GetLatestSpeedtestResults';
-    if (startDate && endDate) {
+    if (startDate || endDate) {
         url += `?startDate=${startDate}&endDate=${endDate}`;
     }
     $.getJSON(url, function(data) {
-        // Update table
+        // Update table (show only last 10 entries)
         var tbody = '';
         var chartData = [];
-        data.forEach(function(result) {
+        var tableData = data.slice(0, 10); // data is already ordered descending
+        tableData.forEach(function(result) {
             tbody += '<tr>' +
                 '<td>' + result.measuringTimestamp + '</td>' +
                 '<td>' + (result.downstreamBps / 1024 / 1024).toFixed(2) + '</td>' +
                 '<td>' + (result.upstreamBps / 1024 / 1024).toFixed(2) + '</td>' +
                 '</tr>';
+        });
+        data.forEach(function(result) {
             chartData.push({
                 xValue: new Date(result.measuringTimestamp),
                 yValue: result.downstreamBps / 1024 / 1024,
@@ -107,5 +110,5 @@ setInterval(function() {
     var startDate = $('#startDate').val();
     var endDate = $('#endDate').val();
     updateSpeedtestResultsTableAndChart(startDate, endDate);
-}, 5000); // Poll every 5 seconds
+}, 30000); // Poll every 30 seconds
 </script>

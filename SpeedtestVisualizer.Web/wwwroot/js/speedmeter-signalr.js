@@ -4,8 +4,22 @@ const connection = new signalR.HubConnectionBuilder()
     .withUrl("/speedTestHub")
     .build();
 
+
 connection.on("ReceiveProgress", (downstreamMbps, upstreamMbps) => {
-    updateSpeedMeter(downstreamMbps, upstreamMbps);
+    // Update both the value and the needle
+    if (typeof setSpeed === 'function') {
+        // Downstream
+        const needleDown = document.getElementById('needle-down');
+        const valueDown = document.getElementById('speedmeter-value-down');
+        setSpeed(needleDown, valueDown, downstreamMbps);
+        // Upstream
+        const needleUp = document.getElementById('needle-up');
+        const valueUp = document.getElementById('speedmeter-value-up');
+        setSpeed(needleUp, valueUp, upstreamMbps);
+    } else {
+        // fallback: just update text
+        updateSpeedMeter(downstreamMbps, upstreamMbps);
+    }
 });
 
 async function startSignalR() {
