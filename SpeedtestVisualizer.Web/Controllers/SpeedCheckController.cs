@@ -22,7 +22,8 @@ namespace SpeedtestVisualizer.Web.Controllers
                 var model = new SpeedMeterViewModel
                 {
                     LastResult = lastResult,
-                    LastSpeedMbps = lastResult != null ? (float)Math.Round(lastResult.DownstreamBps / 1_000_000.0, 2) : 0f
+                    LastDownstreamMbps = lastResult != null ? (float)Math.Round(lastResult.DownstreamBps / 1_000_000.0, 2) : 0f,
+                    LastUpstreamMbps = lastResult != null ? (float)Math.Round(lastResult.UpstreamBps / 1_000_000.0, 2) : 0f
                 };
             return View(model);
         }

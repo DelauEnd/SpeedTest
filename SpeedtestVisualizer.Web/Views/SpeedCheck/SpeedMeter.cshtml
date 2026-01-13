@@ -4,33 +4,36 @@
     ViewData["Title"] = "SpeedMeter";
 }
 
-<div class="speedmeter-container">
-    <svg id="speedmeter-svg" width="400" height="220" viewBox="0 0 400 220">
-        <!-- Arc background -->
-        <path id="arc-bg" d="M 50 200 A 150 150 0 0 1 350 200" fill="none" stroke="#eee" stroke-width="20" />
-        <g id="ticks"></g>
-        <g id="needle"></g>
-    </svg>
-    <div class="speedmeter-value" id="speedmeter-value">@Model.LastSpeedMbps Mbps</div>
+<div class="speedmeter-container speedmeter-row">
+    <div class="speedmeter-box">
+        <h3>Downstream</h3>
+        <svg id="downstream-svg" width="400" height="220" viewBox="0 0 400 220">
+            <path id="arc-bg-down" d="M 50 200 A 150 150 0 0 1 350 200" fill="none" stroke="#eee" stroke-width="20" />
+            <g id="ticks-down"></g>
+            <g id="needle-down"></g>
+        </svg>
+        <div class="speedmeter-value" id="speedmeter-value-down">@Model.LastDownstreamMbps Mbps</div>
+    </div>
+    <div class="speedmeter-box">
+        <h3>Upstream</h3>
+        <svg id="upstream-svg" width="400" height="220" viewBox="0 0 400 220">
+            <path id="arc-bg-up" d="M 50 200 A 150 150 0 0 1 350 200" fill="none" stroke="#eee" stroke-width="20" />
+            <g id="ticks-up"></g>
+            <g id="needle-up"></g>
+        </svg>
+        <div class="speedmeter-value" id="speedmeter-value-up">@Model.LastUpstreamMbps Mbps</div>
+    </div>
 </div>
 
 @section Scripts {
     <script>
-        // Revamped speedmeter implementation
-        // Use custom scale and distribute evenly
+        // Shared scale and helpers
         const scale = [0, 5, 10, 50, 100, 250, 500, 750, 1000];
         const minValue = scale[0];
         const maxValue = scale[scale.length - 1];
-        const svg = document.getElementById('speedmeter-svg');
-        const ticksGroup = document.getElementById('ticks');
-        const needleGroup = document.getElementById('needle');
-        const valueDiv = document.getElementById('speedmeter-value');
-
-        // Helper: value to angle (deg), distribute scale values evenly across 180deg
         function valueToAngle(val) {
             const idx = scale.indexOf(val);
             if (idx === -1) {
-                // For needle: interpolate between nearest scale values
                 let lower = 0, upper = scale.length - 1;
                 for (let i = 0; i < scale.length - 1; i++) {
                     if (val >= scale[i] && val <= scale[i + 1]) {
@@ -44,48 +47,44 @@
                 const angleUpper = 180 - (upper / (scale.length - 1)) * 180;
                 return angleLower + (angleUpper - angleLower) * frac;
             }
-            // For ticks/labels: evenly spaced
             return 180 - (idx / (scale.length - 1)) * 180;
         }
 
-        // Draw arc (background is static in SVG)
+        function drawTicksAndLabels(ticksGroup) {
+            ticksGroup.innerHTML = '';
+            scale.forEach((val, idx) => {
+                const angle = valueToAngle(val) * Math.PI / 180;
+                const rOuter = 150;
+                const rInner = 130;
+                const rLabel = 110;
+                const cx = 200, cy = 200;
+                const x1 = cx + rInner * Math.cos(angle);
+                const y1 = cy - rInner * Math.sin(angle);
+                const x2 = cx + rOuter * Math.cos(angle);
+                const y2 = cy - rOuter * Math.sin(angle);
+                const tick = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                tick.setAttribute('x1', x1);
+                tick.setAttribute('y1', y1);
+                tick.setAttribute('x2', x2);
+                tick.setAttribute('y2', y2);
+                tick.setAttribute('stroke', '#333');
+                tick.setAttribute('stroke-width', 3);
+                ticksGroup.appendChild(tick);
+                // Label
+                const lx = cx + rLabel * Math.cos(angle);
+                const ly = cy - rLabel * Math.sin(angle);
+                const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                label.setAttribute('x', lx);
+                label.setAttribute('y', ly + 8);
+                label.setAttribute('text-anchor', 'middle');
+                label.setAttribute('font-size', '16');
+                label.textContent = Math.round(val);
+                ticksGroup.appendChild(label);
+            });
+        }
 
-        // Draw ticks and labels
-        scale.forEach((val, idx) => {
-            const angle = valueToAngle(val) * Math.PI / 180;
-            const rOuter = 150;
-            const rInner = 130;
-            const rLabel = 110;
-            const cx = 200, cy = 200;
-            // Tick
-            const x1 = cx + rInner * Math.cos(angle);
-            const y1 = cy - rInner * Math.sin(angle);
-            const x2 = cx + rOuter * Math.cos(angle);
-            const y2 = cy - rOuter * Math.sin(angle);
-            const tick = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-            tick.setAttribute('x1', x1);
-            tick.setAttribute('y1', y1);
-            tick.setAttribute('x2', x2);
-            tick.setAttribute('y2', y2);
-            tick.setAttribute('stroke', '#333');
-            tick.setAttribute('stroke-width', 3);
-            ticksGroup.appendChild(tick);
-            // Label
-            const lx = cx + rLabel * Math.cos(angle);
-            const ly = cy - rLabel * Math.sin(angle);
-            const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-            label.setAttribute('x', lx);
-            label.setAttribute('y', ly + 8);
-            label.setAttribute('text-anchor', 'middle');
-            label.setAttribute('font-size', '16');
-            label.textContent = Math.round(val);
-            ticksGroup.appendChild(label);
-        });
-
-        // Draw needle
-        function drawNeedle(val) {
+        function drawNeedle(needleGroup, val) {
             needleGroup.innerHTML = '';
-            // Clamp value to min/max
             val = Math.max(minValue, Math.min(maxValue, val));
             const angle = valueToAngle(val) * Math.PI / 180;
             const rNeedle = 120;
@@ -109,25 +108,46 @@
             needleGroup.appendChild(circle);
         }
 
-        // Set value (replace with actual value from server)
-        function setSpeed(val) {
-            drawNeedle(val);
+        function setSpeed(needleGroup, valueDiv, val) {
+            drawNeedle(needleGroup, val);
             valueDiv.textContent = val + ' Mbps';
         }
 
-        // Set needle to last speed from server
-        // Clamp value to scale range for safety
-        let lastSpeed = @(Model.LastSpeedMbps);
-        if (lastSpeed < scale[0]) lastSpeed = scale[0];
-        if (lastSpeed > scale[scale.length - 1]) lastSpeed = scale[scale.length - 1];
-        setSpeed(lastSpeed);
+        // Downstream
+        const ticksDown = document.getElementById('ticks-down');
+        const needleDown = document.getElementById('needle-down');
+        const valueDown = document.getElementById('speedmeter-value-down');
+        drawTicksAndLabels(ticksDown);
+        let lastDown = @(Model.LastDownstreamMbps);
+        if (lastDown < scale[0]) lastDown = scale[0];
+        if (lastDown > scale[scale.length - 1]) lastDown = scale[scale.length - 1];
+        setSpeed(needleDown, valueDown, lastDown);
+
+        // Upstream
+        const ticksUp = document.getElementById('ticks-up');
+        const needleUp = document.getElementById('needle-up');
+        const valueUp = document.getElementById('speedmeter-value-up');
+        drawTicksAndLabels(ticksUp);
+        let lastUp = @(Model.LastUpstreamMbps);
+        if (lastUp < scale[0]) lastUp = scale[0];
+        if (lastUp > scale[scale.length - 1]) lastUp = scale[scale.length - 1];
+        setSpeed(needleUp, valueUp, lastUp);
     </script>
     <style>
         .speedmeter-container {
+            margin-top: 40px;
+        }
+        .speedmeter-row {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 40px;
+        }
+        .speedmeter-box {
             display: flex;
             flex-direction: column;
             align-items: center;
-            margin-top: 40px;
         }
         .speedmeter-value {
             font-size: 2rem;

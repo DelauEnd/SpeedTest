@@ -4,7 +4,8 @@ namespace SpeedtestVisualizer.Web.Models.SpeedTestPack
 {
     public class SpeedMeterViewModel
     {
-        public float LastSpeedMbps { get; set; }
+        public float LastDownstreamMbps { get; set; }
+        public float LastUpstreamMbps { get; set; }
         public SpeedtestResult? LastResult { get; set; }
     }
 }
