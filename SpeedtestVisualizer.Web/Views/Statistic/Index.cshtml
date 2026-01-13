@@ -1,7 +1,7 @@
-﻿@model SpeedtestVisualizer.Models.Home.IndexViewModel 
+﻿@model SpeedtestVisualizer.Web.Models.Statistic.IndexViewModel 
 
 @{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Statistics";
     var dataSource = Model.SpeedtestResults.Select(x =>
         new LineChartData()
         {
@@ -24,12 +24,12 @@
 <h2>SpeedtestResults</h2>
 <div class="row mb-3">
     <div class="col-md-3">
-        <label for="startDate" class="form-label">Start Date</label>
-        <input type="date" class="form-control" id="startDate">
+        <label for="startDate" class="form-label">Start Date & Time</label>
+        <input type="datetime-local" class="form-control" id="startDate">
     </div>
     <div class="col-md-3">
-        <label for="endDate" class="form-label">End Date</label>
-        <input type="date" class="form-control" id="endDate">
+        <label for="endDate" class="form-label">End Date & Time</label>
+        <input type="datetime-local" class="form-control" id="endDate">
     </div>
     <div class="col-md-3 align-self-end">
         <button id="filterBtn" class="btn btn-primary">Filter</button>
@@ -58,7 +58,7 @@
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
 function updateSpeedtestResultsTable(startDate, endDate) {
-    let url = '/Home/GetLatestSpeedtestResults';
+    let url = '/Statistic/GetLatestSpeedtestResults';
     if (startDate && endDate) {
         url += `?startDate=${startDate}&endDate=${endDate}`;
     }

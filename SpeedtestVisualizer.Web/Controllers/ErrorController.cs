@@ -1,8 +1,6 @@
 ﻿using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using SpeedtestVisualizer.Misc.Contexts;
 using SpeedtestVisualizer.Models;
-using SpeedtestVisualizer.Models.Home;
 
 namespace SpeedtestVisualizer.Controllers;
 

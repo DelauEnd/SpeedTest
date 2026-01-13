@@ -1,10 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
-using SpeedtestVisualizer.Web.Models.SpeedTestPack;
-using SpeedtestVisualizer.Misc.Objects;
-using Microsoft.EntityFrameworkCore;
 using SpeedtestVisualizer.Misc.Contexts;
 using Microsoft.AspNetCore.SignalR;
 using SpeedtestVisualizer.Web.Hubs;
+using SpeedtestVisualizer.Web.Models.Home;
 
 namespace SpeedtestVisualizer.Web.Controllers
 {
@@ -22,7 +20,7 @@ namespace SpeedtestVisualizer.Web.Controllers
 
         public IActionResult Index()
         {
-            return View(new SpeedMeterViewModel());
+            return View(new IndexViewModel());
         }
 
 
@@ -58,7 +56,7 @@ namespace SpeedtestVisualizer.Web.Controllers
             double maxUp = Math.Round(upstreamResults.Max() / 1024 / 1024, 2);
             await _hubContext.Clients.All.SendAsync("ReceiveProgress", avgDown, avgUp);
 
-            var model = new SpeedMeterViewModel
+            var model = new IndexViewModel
             {
                 LastDownstreamMbps = (float)avgDown,
                 LastUpstreamMbps = (float)avgUp,
